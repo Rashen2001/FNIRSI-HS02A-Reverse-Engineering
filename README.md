@@ -2,6 +2,31 @@
 
 [По-русски](docs/RU.md) · [Findings](docs/analysis.md) · [IronOS discussion](https://github.com/Ralim/IronOS/issues/2173)
 
+## HS-02A returns to BOOTLOADER after a stock update
+
+**Owner report · one HS-02A.** The screen showed “Updating firmware!” and the iron restarted, but the bootloader's ready-to-update screen appeared again instead of the application. The same iron could still be restored with V1.8.
+
+| Stock application or test copy | File size (bytes) | Observed result |
+| --- | ---: | --- |
+| `APP_HS_02A_V1.8_250217.bin` | 71,968 | Restored and booted |
+| `APP_HS_02A_V2.1.1_260112.bin` | 71,724 | Returned to BOOTLOADER |
+| `APP_HS_02A_V2.2.4_261105.bin` | 71,740 | Returned to BOOTLOADER |
+| `APP_HS_02A_V224_261105.bin` (EXP1) | 71,968 | Booted, version menu showed V2.2.4 |
+
+EXP1 retained all 71,740 original bytes, including the header, and added 228 zero bytes at the end. The filename also changed from 28 to 26 characters including the extension. **The cause is unresolved.** Neither change was tested in isolation. This observation does not establish a required size or alignment. Do not truncate other images or change header lengths to match this example.
+
+If you have already seen this, please [share your observations in Issues](https://github.com/Rashen2001/FNIRSI-HS02A-Reverse-Engineering/issues). Include the exact model, bootloader version if visible, OS, copy method, filename, size or SHA-256, and the screen shown after restart. No repeat flashing is needed. [IronOS discussion](https://github.com/Ralim/IronOS/issues/2173#issuecomment-7847202684) · [Technical notes](docs/analysis.md) · [Read-only hash inspector](tools/inspect_hs02a.py)
+
+### Возврат в загрузчик после обновления HS-02A
+
+На моём HS-02A после сообщения «Updating firmware!» и перезапуска снова появлялся экран готовности к обновлению. Это повторилось с заводскими V2.1.1 и V2.2.4. Версия V1.8 восстанавливалась и запускалась.
+
+В экспериментальной копии V2.2.4 (EXP1) к концу файла добавили 228 нулевых байт и сократили имя с 28 до 26 символов. Исходные 71 740 байт, включая заголовок и код, остались без изменений. Паяльник запустился, в меню отображалась V2.2.4.
+
+**Причина пока не установлена.** Оба изменения внесены одновременно. Размер 71 968 байт не следует считать универсальным требованием. Не обрезайте другие прошивки и не меняйте длину в заголовке по этому примеру.
+
+Если вы уже сталкивались с таким поведением, [напишите в Issues](https://github.com/Rashen2001/FNIRSI-HS02A-Reverse-Engineering/issues). Укажите модель, версию загрузчика, если она видна, ОС, способ копирования, точное имя файла, размер или SHA-256 и результат перезапуска. Повторять прошивку для отчёта не нужно.
+
 Independent C11 reconstruction of selected stock V2.2.4 routines, plus a read-only image inspector and a separate browser experiment. AI-assisted analysis based on three application files and an owner's observations. No vendor source, firmware binaries, device dumps, artwork or IronOS code are included.
 
 **Host-side research only.** This builds a command-line replay program, not a flashable image. No startup code, peripheral initialization, complete fault handling, display driver, scheduler, USB loader or hardware protection is supplied. Never route the replay output to a heater. For existing device firmware source see [bugparty/IronOS](https://github.com/bugparty/IronOS). This project is independent.
