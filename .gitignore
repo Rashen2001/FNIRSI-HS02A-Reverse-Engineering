@@ -1,0 +1,10 @@
+/replay
+/test_model
+*.bin
+*.BIN
+*.zip
+*.elf
+*.hex
+*.o
+*.exe
+__pycache__/
