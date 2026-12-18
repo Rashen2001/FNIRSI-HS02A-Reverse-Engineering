@@ -1,0 +1,139 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HS-02A · Тепловой стенд</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c141c;color:#ecf3f8;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1280px;margin:auto;padding:22px}header,.row,label{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}h1{font-size:clamp(22px,3vw,32px);letter-spacing:-.8px;margin:0}p{margin:8px 0;color:#b5c5d3}small{color:#9ab0c2}button,input,select{font:inherit;border:1px solid #405469;border-radius:6px;background:#101b26;color:inherit;padding:6px 9px}button,select,summary{cursor:pointer}button:hover{border-color:#55ddc3}button:last-child{background:#63e2c7;color:#0d2225;font-weight:600}article{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;margin:18px 0}section,details,aside{background:#14212e;border:1px solid #26394b;border-radius:12px;padding:16px;min-width:0}aside{align-self:start}aside details{border:0;border-radius:0;border-top:1px solid #334657;padding:13px 0}aside details:first-child{border:0;padding-top:0}summary,strong{font-weight:650}label{font-size:14px;color:#c4d3e0;margin-top:9px}input,select{width:86px}input:invalid{border-color:salmon}canvas{width:100%;height:430px;display:block;touch-action:pan-y}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 3px;text-align:right;border-bottom:1px solid #293c4d}td:first-child,th:first-child{text-align:left}td:nth-child(2),.a{color:#ffbc73}td:nth-child(3),.b{color:#60e3d0}#read{font-size:13px;min-height:25px}#warn{color:#ffd090}#scrub{width:100%;padding:0;accent-color:#65cec0}code{color:#8adfd6}#view{width:auto}footer{font-size:14px} @media(max-width:790px){article{grid-template-columns:1fr}main{padding:12px}section{padding:10px}canvas{height:380px}table{font-size:12px}aside{padding:12px}header{gap:14px}}
+td:nth-child(4),.c{color:#cdabff}#fit{border-left:3px solid #cdabff;padding:8px 12px;background:#1c293c}</style>
+<main><header><div><small>FNIRSI HS-02A &nbsp; / &nbsp; ТЕПЛОВАЯ МОДЕЛЬ</small><h1>Питание 5–20 В · тепловой стенд</h1></div><div class="row"><button id="reset">Сбросить</button><button id="csv">Экспорт CSV</button></div></header>
+<p>5 В — эксперимент только в симуляторе. Для реального HS-02A производитель указывает 9–20 В. Регулятору задаётся нижняя граница сопротивления, само сопротивление известно только модели. Регулятор получает температуру датчика и напряжение на входе. Начало опыта — после переключения питания.</p>
+<article><aside id="params"></aside><section>
+<div class="row"><strong class="a">А · PID</strong><strong class="b">Б · PID + просадка</strong><strong class="c">В · Ваш режим</strong></div>
+<div class="row"><select id="view" aria-label="Температура"><option value="tip">Кромка ножа</option><option value="hot">Датчик</option></select><select id="second" style="width:auto" aria-label="Нижний график"><option value="drop">Просадка, %</option><option value="u">Напряжение, В</option><option value="amps">Средний ток, А</option><option value="w">Нагрев, Вт</option><option value="pwm">ШИМ, %</option></select></div>
+<p id="bound"></p><p id="fit"></p><p id="warn"></p><canvas id="plot"></canvas><div id="read"></div><input id="scrub" type="range" min="0" max="1000" value="250" aria-label="Курсор времени">
+<small>Заливка — контакт с деталью. Фиолетовая вертикаль — момент настройки. Верхний пунктир — уставка, нижний на графике просадки — порог регулирования.</small>
+<table><thead><tr><th>За весь опыт</th><th class="a">А</th><th class="b">Б</th><th class="c">В</th></tr></thead><tbody id="metrics"></tbody></table>
+<p>Пик тока рассчитан внутри импульса. Снижение среднего тока не устраняет этот пик. Прочерк в строке разогрева означает, что кромка не достигла цели до касания. После отключения источника температура продолжает снижаться.</p></section></article>
+<details open><summary>Как сравнить режимы</summary>
+<p>А и Б — контрольные кривые. В — ваш режим с отдельными переключателями питания и настройки PID. При 5 В и 6 Ом смените уставку со 120 на 200 °C. Поменяйте лимит среднего тока нагревателя с 0,5 на 0,8 А. Для сравнения отключите адаптацию питания в В. В симуляции ток электроники не учитывается. Примеры не задают допустимую нагрузку реального порта. При 20 В и 6 Ом сравните А и Б. Затем уменьшите пиковый порог источника до 3 А. В модели блок отключится на первом импульсе даже при малом заполнении. Чтобы увидеть работу при меньшем токе, переключите питание на 15 В. Изменение параметров запускает новый опыт.</p>
+<p>Для горячего старта задайте исходную температуру 200 °C. Для отсутствующего жала выберите «Нет сигнала». Базовый опыт предполагает исправную термопару. Это симуляция, аппаратная защита не реализована.</p></details>
+<details><summary>Модель и ограничения</summary><p>Источник с усреднённой нагрузкой и сглаживанием входного напряжения за 15 мс. Целевое напряжение шины U₀/(1 + D·Rлинии/Rж). Средняя мощность нагревателя D·U²/Rж. При превышении заданного пикового тока U/Rж модель отключает питание до конца опыта, без попыток перезапуска. Реальные блоки и ёмкости ведут себя по-разному. Порог тока задан источнику и не передаётся регулятору.</p>
+<p>Первые 300 мс нагрев выключен. Проверяется стабильность последних 100 мс, затем фиксируется U₀. 5 В разрешены отдельным переключателем, остальные профили — 9–20 В. Расчётный потолок заполнения D ≤ Iлим · Rмин / U₀ действует и при выключенной адаптации. Это оценка при U ≤ U₀ и Rж ≥ Rмин. Она не ограничивает ток внутри импульса. Если Rж ниже заданной границы, симулятор показывает нарушение допущения. Для 5 В и 9–20 В заданы отдельные лимиты. При отсутствии сигнала или температуре выше уставки нагрев запрещён. Для горячего запуска выше 60 °C пропускается идентификация. Все пороги условны.</p>
+<p>А — базовый PID по температуре датчика с ограничением интегратора и плавным стартом. Б быстро снижает потолок ШИМ при просадке и медленно восстанавливает его ниже зоны гистерезиса. При включённой настройке PID режим В оценивает ΔT / ∫DU²dt по подъёму на 20, 50 и 80 °C. Номинальный масштаб 6,6 Ом·Дж/К. При несовпадении двух оценок более чем на 25% применяется базовый PID. Контроллеру неизвестны момент касания и физические параметры жала. Адаптация может ошибаться под нагрузкой.</p>
+<p>Верхняя оценка температуры кромки — стационарный расчёт при максимальном допустимом заполнении без контакта, адаптации и отсечки. Теплопотери линейны, теплопроводность между узлами 3 Вт/К. Для заданного источника учитывается падение на линии. Это потолок модели, а не прогноз реального жала. Два тепловых узла жала, деталь и воздух 25 °C. Потери, инерция, питание и коэффициенты заданы для эксперимента. Интервал расчёта 1 мс, управления 5 мс, CSV 10 мс. Это не эмуляция V2.2.4 и не проверенные параметры реального устройства. Ограничение по напряжению не гарантирует допустимый ток или мощность.</p></details></main>
+<script>
+const $=id=>document.getElementById(id),clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),fmt=(x,n=1)=>x==null?'—':x.toFixed(n).replace('.',',');
+
+const groups=[
+['Ваш режим · В',['adapt','Адаптация питания','Вкл',['Вкл','Выкл']],['tune','Автонастройка PID','Вкл',['Вкл','Выкл']],['low','Разрешить 5 В','Да',['Да','Нет']],['i5','Средний ток 5 В, А',.5,.05,3,.05],['ih','Ток 9–20 В, А',3,.1,5,.1],['rmin','Мин. R жала, Ом',6,1,20,.1]],
+['Источник и жало',['v','После переключения, В',5,[5,9,12,15,20]],['r','Жало, Ом',6,1,20,.1],['wire','Линия, Ом',.35,0,2,.01],['trip','Отсечка пика, А',5,.5,10,.1],['initial','Начальная T, °C',25,0,450,1],['sensor','Термопара','Есть',['Есть','Нет сигнала']]],
+['Регулятор',['set','Уставка, °C',120,100,450,1],['limit','Порог просадки, %',4,1,10,.5],['ceiling','Предел ШИМ, %',100,1,100,1]],
+['Тепловая модель',['start','Касание, с',180,1,360,1],['dur','Контакт, с',4,1,20,1],['g','Контакт, Вт/К',.25,0,2,.01],['ch','Нагреватель, Дж/К',.65,.1,4,.05],['ct','Кромка, Дж/К',.45,.1,4,.05]]];
+const fields=groups.flatMap(g=>g.slice(1));
+function controller(mode,target,limit,ceiling,adaptive,tune,low,i5,ih,rmin){
+ let ref=0,lo=Infinity,hi=0,cap=0,I=0,prev,rate=0,S=0,base,marks=[],done=false,factor=1,at=null,d=0,status='Проверка';
+ return (t,u,temp)=>{
+  if(status==='Стоп'||temp==null||!Number.isFinite(temp)||u<=0){status='Стоп';return {d:0,status,at,factor}}
+  if(t<.3){if(t>=.2){lo=Math.min(lo,u);hi=Math.max(hi,u)}return {d:0,status,at,factor}}
+  if(!ref){
+   if(hi-lo>.15||(!(low&&u===5)&&u<9)||u>20){status='Стоп';return {d:0,status,at,factor}}
+   ref=u;ceiling=Math.min(ceiling,100*(ref===5?i5:ih)*rmin/ref);prev=base=temp;done=temp>60||target-temp<110;status=done?'Без настройки':'Разогрев';
+  }
+  const err=target-temp,drop=100*(1-u/ref),dt=.005;
+  if(adaptive&&drop>limit)cap=Math.max(0,Math.min(cap,d)-.012);
+  else if(!adaptive||drop<limit-.6)cap=Math.min(ceiling/100,cap+(adaptive&&t>1.3?.001:.005));
+  rate+=dt/(.06+dt)*((temp-prev)/dt-rate);prev=temp;
+  S+=u*u*d*dt;
+  if(tune&&!done){
+   let x=temp-base;
+   if(err<25){done=true;status='Без настройки'}
+   else if(x>=20+marks.length*30){
+    marks.push({x,S,t});
+    if(marks.length===3){
+     done=true;const [a,b,c]=marks,k1=(b.S-a.S)/(b.x-a.x),k2=(c.S-b.S)/(c.x-b.x);
+     if(k1>0&&Math.abs(k2-k1)<=.25*k1&&c.t-a.t>=.4){
+      factor=clamp((c.S-a.S)/(c.x-a.x)/6.6,.7,1.8);at=t;status='Настроен'
+     }else status='Оценка отклонена';
+    }
+   }
+  }
+  const pd=factor*(1.6*err-.05*rate),max=cap*u*u/6;
+  if((pd+I<max||err<0)&&(pd+I>0||err>0))I=clamp(I+factor*.5*err*dt,0,100);
+  if(err<=0){d=0;I=0}else d=clamp(6*(pd+I)/(u*u),0,cap);
+  return {d,status,at,factor}
+ }
+}
+function run(p,mode){
+ const control=controller(mode,p.set,p.limit,p.ceiling,mode===1||(mode===2&&p.adapt==='Вкл'),mode===2&&p.tune==='Вкл',p.low==='Да',p.i5,p.ih,p.rmin),data=[];
+ let imax=0,ipk=0,before=0;let hot=p.initial,tip=hot,part=25,u=p.v,d=0,cut=null,peak=0,avg=0,dropMax=0,rise=null,min=Infinity,info={},sum=0;
+ for(let m=0;m<=(p.start+p.dur+15)*1000;m++){
+ const t=m/1000,on=t>=p.start&&t<p.start+p.dur;
+ if(m%5===0){info=control(t,u,p.sensor==='Есть'?hot:null);d=info.d}
+ if(d>0)ipk=Math.max(ipk,u/p.r);if(d>0&&u/p.r>p.trip+1e-8){cut=t;u=0;d=0}
+ if(cut===null)u+=(p.v/(1+d*p.wire/p.r)-u)/15;
+ const w=d*u*u/p.r,drop=100*(1-u/p.v);
+ if(t<p.start&&tip>=p.set-5&&rise===null)rise=t;
+ if(on){min=Math.min(min,tip);sum+=w*.001}
+ if(cut===null)dropMax=Math.max(drop,dropMax);
+ peak=Math.max(peak,w);imax=Math.max(imax,d*u/p.r);if(m===p.start*1000)before=tip;
+ if(m%10===0)data.push({t,amps:d*u/p.r,hot,tip,u,w,pwm:100*d,drop});
+ const q=3*(hot-tip),load=on?p.g*(tip-part):0;
+ hot+=.001*(w-q-.008*(hot-25))/p.ch;tip+=.001*(q-load-.012*(tip-25))/p.ct;part+=.001*(load-.08*(part-25))/10;
+ }
+ return {data,cut,...info,stats:[rise,dropMax,peak,min,sum/p.dur,cut,imax,ipk,before]};
+}
+$('params').innerHTML=groups.map(([title,...items],i)=>'<details '+(i<3?'open':'')+'><summary>'+title+'</summary>'+items.map(([id,label,val,min,max,step])=>'<label>'+label+(Array.isArray(min)?'<select id="'+id+'">'+min.map(v=>'<option '+(val===v?'selected':'')+'>'+v+'</option>').join('')+'</select>':'<input type="number" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'">')+'</label>').join('')+'</details>').join('');
+let p,A,B,C,raf;
+const cv=$('plot'),colors=['#ffbc73','#60e3d0','#cdabff'];
+function refresh(){
+ if(fields.some(([id])=>!$(id).checkValidity()||$(id).value==="")){$('warn').textContent='Проверьте поля. График сохранён для предыдущих значений.';$('csv').disabled=true;return}
+ $('csv').disabled=false;p=Object.fromEntries(fields.map(([id])=>[id,typeof fields.find(f=>f[0]===id)[2]==='string'?$(id).value:Number($(id).value)]));
+ const lim=p.v===5?p.i5:p.ih;
+ const D=Math.min(1,p.ceiling/100,lim*p.rmin/p.v,p.wire?p.r/p.wire:1),P=D*(p.v/(1+D*p.wire/p.r))**2/p.r,eq=25+P/(.008*(1+.012/3)+.012);
+ $('bound').textContent='Без контакта, до адаптации · до '+fmt(P,2)+' Вт · потолок кромки ≈ '+fmt(eq,1)+' °C. '+(eq<p.set?'Удержать уставку в этих условиях невозможно.':'Достижение уставки зависит от ограничителей и времени.');
+ A=run(p,0);B=run(p,1);C=run(p,2);
+ $('fit').textContent='В · '+(C.cut!==null?'Питание отключилось на '+fmt(C.cut,3)+' с':C.at!==null?'Коэффициенты ×'+fmt(C.factor,2)+' на '+fmt(C.at,2)+' с':C.status);
+ $('warn').textContent=p.sensor!=='Есть'?'Нет сигнала термопары. Нагрев выключен.':p.v===5&&p.low!=='Да'?'5 В запрещены. Нагрев выключен.':[A,B,C].some(s=>s.cut!==null)?'Сработала отсечка источника. Малое заполнение не устраняет пик тока.':'';
+ if(p.sensor!=='Есть'||(p.v===5&&p.low!=='Да')||C.cut!==null)$('bound').textContent='Нагрев заблокирован или питание отключено.';
+ if(p.r<p.rmin)$('warn').textContent+=' R жала ниже принятого минимума. Лимит среднего тока не гарантирован.';
+ if(C.status==='Разогрев'&&p.tune==='Выкл')$('fit').textContent='В · Базовый PID';
+ if(C.stats[6]>lim+1e-6)$('warn').textContent+=' В режиме В есть превышение лимита тока.';
+ $('metrics').innerHTML=['До '+(p.set-5)+' °C, с','Макс. просадка до отсечки, %','Макс. средняя мощность, Вт','Мин. кромки в контакте, °C','Средняя за контакт, Вт','Отсечка, с','Макс. средний ток, А','Пик до защиты, А','Перед касанием, °C'].map((s,i)=>'<tr><td>'+s+'</td>'+[A,B,C].map(x=>'<td>'+fmt(x.stats[i],i>=5&&i<=7?3:2)+'</td>').join('')+'</tr>').join('');
+ draw();
+}
+function draw(){
+ if(!A)return;
+ const W=cv.clientWidth,H=cv.clientHeight,dpr=window.devicePixelRatio||1;
+ cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);c.font='12px system-ui';
+ const L=42,R=W-10,T=A.data.length-1,total=T/100,idx=Math.round(T*$('scrub').value/1000),X=t=>L+(R-L)*t/total,key=$('view').value;
+ let max=p.set+15,min=0;
+ for(const series of [A,B,C])for(const r of series.data){max=Math.max(max,r[key]);min=Math.min(min,r[key])}
+ function line(x,y,a,b,col){c.strokeStyle=col;c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.stroke()}
+ function panel(y,h,key,top,bottom,title){
+ const Y=v=>y+h*(top-v)/(top-bottom);
+ c.fillStyle='#c7d6e2';c.textAlign='left';c.fillText(title,L,y-9);
+ c.fillStyle='#729dc72e';c.fillRect(X(p.start),y,X(p.start+p.dur)-X(p.start),h);
+ c.lineWidth=1;
+ for(let k=0;k<=4;k++){let v=bottom+(top-bottom)*k/4;line(L,Y(v),R,Y(v),'#304457');c.fillStyle='#a3b6c7';c.textAlign='right';c.fillText(fmt(v,key==="amps"?2:0),L-6,Y(v)+4)}
+ if(['hot','tip','drop'].includes(key)){c.setLineDash([5,4]);line(L,Y(key==='drop'?p.limit:p.set),R,Y(key==='drop'?p.limit:p.set),'#f0f3fa99');c.setLineDash([])}
+ ;[A,B,C].forEach((s,i)=>{c.setLineDash(i===2?[6,4]:[]);c.lineWidth=1.7;c.strokeStyle=colors[i];c.beginPath();s.data.forEach((r,j)=>{if(j)c.lineTo(X(r.t),Y(r[key]));else c.moveTo(L,Y(r[key]))});c.stroke()});c.setLineDash([]);
+ if(C.at!==null){c.lineWidth=1;line(X(C.at),y,X(C.at),y+h,colors[2])}c.lineWidth=1;line(X(idx/100),y,X(idx/100),y+h,'#d3dde888');
+ ;[A,B,C].forEach((s,i)=>{c.fillStyle=colors[i];c.beginPath();c.arc(X(idx/100),Y(s.data[idx][key]),3,0,Math.PI*2);c.fill()})
+ }
+ panel(24,H*.53,key,Math.ceil(max/40)*40,Math.floor(min/40)*40,'Температура, °C');
+ const key2=$('second').value;let top=key2==='drop'?p.limit:0;
+ for(const model of [A,B,C])for(const r of model.data)top=Math.max(top,r[key2]);
+ panel(H*.53+62,H*.47-91,key2,key2==='amps'?Math.max(.2,Math.ceil(top*5)/5):Math.max(4,Math.ceil(top/4)*4),0,$('second').selectedOptions[0].text);
+ c.fillStyle='#b9c6d2';c.textAlign='center';
+ for(let i=0;i<=4;i++){if(i===4)c.textAlign='right';c.fillText(fmt(total*i/4,1)+(i===4?' с':''),X(total*i/4),H-7)}
+ $('read').innerHTML=fmt(idx/100,2)+' с &nbsp; '+[A,B,C].map((s,i)=>{const r=s.data[idx];return '<span class="'+'abc'[i]+'">'+'АБВ'[i]+' '+fmt(r[key])+' °C · '+fmt(r.u,2)+' В · '+fmt(r.amps,2)+' А · '+fmt(r.w)+' Вт · '+fmt(r.pwm)+'%</span>'}).join(' &nbsp; ');
+}
+$('params').oninput=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(refresh)};
+$('second').onchange=draw;$('view').onchange=draw;$('scrub').oninput=draw;
+cv.onpointermove=e=>{$('scrub').value=1000*clamp((e.clientX-cv.getBoundingClientRect().left-42)/(cv.clientWidth-52),0,1);draw()};
+$('reset').onclick=()=>{fields.forEach(([id,l,v])=>$(id).value=v);$('view').value='tip';$('second').value='drop';$('scrub').value=500;refresh()};
+$('csv').onclick=()=>{
+ const rows=['time_s;contact;'+['A','B','C'].flatMap(s=>['tip_C','heater_C','V','drop_pct','power_W','pwm_pct','Iavg_A'].map(k=>s+'_'+k)).join(';')];
+ A.data.forEach((r,i)=>rows.push([r.t,Number(r.t>=p.start&&r.t<p.start+p.dur),...[r,B.data[i],C.data[i]].flatMap(x=>[x.tip,x.hot,x.u,x.drop,x.w,x.pwm,x.amps])].map(v=>fmt(v,4)).join(';')));
+ const a=document.createElement('a');a.download='HS02A_5V_'+p.r+'ohm_'+p.v+'V_'+p.set+'C.csv';a.href=URL.createObjectURL(new Blob(['\uFEFF'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}));document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+};
+window.addEventListener('resize',draw);refresh()
+</script></html>
